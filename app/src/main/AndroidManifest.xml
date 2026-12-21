@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:name=".CloudDriveApp"
+        android:allowBackup="true"
+        android:icon="@drawable/ic_cloud_drive"
+        android:label="@string/app_name"
+        android:roundIcon="@drawable/ic_cloud_drive"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CloudDriveMount">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.CloudDriveMount">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--
+            Storage Access Framework (SAF) Virtual Drive Provider.
+            Exposes linked cloud accounts as a virtual folder inside Android's Files app
+            and every app using ACTION_OPEN_DOCUMENT / ACTION_CREATE_DOCUMENT.
+        -->
+        <provider
+            android:name=".saf.CloudDocumentsProvider"
+            android:authorities="com.clouddrivemount.app.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
+
+    </application>
+
+</manifest>
