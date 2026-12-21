@@ -79,6 +79,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 selectedAccountId = accountId,
                 currentFolderId = CloudNode.ROOT_PARENT_ID,
                 folderStack = listOf(CloudNode.ROOT_PARENT_ID to "Root"),
+                items = emptyList(),
                 statusMessage = null
             )
         }
@@ -134,7 +135,11 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(items = mapped, isLoading = false) }
             }.onFailure { err ->
                 _uiState.update {
-                    it.copy(isLoading = false, statusMessage = "Load failed: ${err.message}")
+                    it.copy(
+                        items = emptyList(),
+                        isLoading = false,
+                        statusMessage = "Load failed: ${err.message}"
+                    )
                 }
             }
         }

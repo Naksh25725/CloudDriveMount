@@ -31,8 +31,22 @@ class GoogleDriveProvider(
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private fun requireToken(): String =
-        tokenProvider() ?: throw IOException("Missing OAuth access token for Google Drive account")
+    private fun requireToken(): String {
+        val raw = tokenProvider()?.trim()?.removeSurrounding("\"")?.removePrefix("Bearer ")?.trim()
+        if (raw.isNullOrBlank()) {
+            throw IOException("Missing OAuth access token for Google Drive account")
+        }
+        return raw
+    }
+
+    private fun formatError(action: String, code: Int, body: String?): IOException {
+        val detail = runCatching {
+            val err = JSONObject(body.orEmpty()).optJSONObject("error")
+            err?.optString("message").orEmpty()
+        }.getOrDefault("")
+        val suffix = if (detail.isNotBlank()) " — $detail" else ""
+        return IOException("Google Drive $action failed: HTTP $code$suffix")
+    }
 
     private fun Request.Builder.authorized(): Request.Builder =
         header("Authorization", "Bearer ${requireToken()}")
@@ -48,10 +62,11 @@ class GoogleDriveProvider(
         val request = Request.Builder().url(url).authorized().get().build()
 
         client.newCall(request).execute().use { response ->
+            val rawBody = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException("Google Drive list failed: HTTP ${response.code}")
+                throw formatError("list", response.code, rawBody)
             }
-            val json = JSONObject(response.body?.string().orEmpty())
+            val json = JSONObject(rawBody)
             val files = json.optJSONArray("files") ?: return@withContext emptyList()
             buildList(files.length()) {
                 for (i in 0 until files.length()) {

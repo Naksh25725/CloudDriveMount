@@ -57,6 +57,7 @@ fun AccountsScreen(
     var label by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var oauthToken by remember { mutableStateOf("") }
+    var dialogError by remember { mutableStateOf<String?>(null) }
 
     fun openUrl(url: String) {
         runCatching {
@@ -165,7 +166,7 @@ fun AccountsScreen(
 
     activeDialog?.let { provider ->
         val isGoogle = provider == LinkDialogProvider.GOOGLE_DRIVE
-        val signupUrl = if (isGoogle) "https://accounts.google.com/signup" else "https://www.terabox.com/"
+        val signupUrl = if (isGoogle) "https://developers.google.com/oauthplayground/" else "https://www.terabox.com/"
         val title = if (isGoogle) "Link Google Drive (15 GB free)" else "Link TeraBox (1 TB free)"
         val hint = if (isGoogle) {
             "Sign in with your Google account and paste an OAuth 2.0 bearer token (scope: drive)."
@@ -181,7 +182,7 @@ fun AccountsScreen(
                     Text(hint, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { openUrl(signupUrl) }) {
                         Icon(Icons.Rounded.OpenInBrowser, contentDescription = null)
-                        Text(if (isGoogle) "  Register / Sign in to Google" else "  Register / Sign in to TeraBox")
+                        Text(if (isGoogle) "  Get ya29. Token (OAuth Playground)" else "  Register / Sign in to TeraBox")
                     }
                     OutlinedTextField(
                         value = label,
@@ -197,24 +198,45 @@ fun AccountsScreen(
                     )
                     OutlinedTextField(
                         value = oauthToken,
-                        onValueChange = { oauthToken = it },
-                        label = { Text("OAuth access token") },
-                        singleLine = true
+                        onValueChange = {
+                            oauthToken = it
+                            dialogError = null
+                        },
+                        label = { Text("OAuth access token (starts with ya29.)") },
+                        placeholder = { Text("ya29.a0...") },
+                        singleLine = true,
+                        isError = dialogError != null
                     )
+                    dialogError?.let { err ->
+                        Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (email.isNotBlank() && oauthToken.isNotBlank()) {
-                            if (isGoogle) {
-                                onConnectGoogleDrive(label.trim(), email.trim(), oauthToken.trim())
-                            } else {
-                                onConnectTeraBox(label.trim(), email.trim(), oauthToken.trim())
+                        val cleaned = oauthToken.trim().removeSurrounding("\"").removePrefix("Bearer ").trim()
+                        when {
+                            email.isBlank() || cleaned.isBlank() -> {
+                                dialogError = "Email and access token are required."
                             }
-                            activeDialog = null
-                            email = ""
-                            oauthToken = ""
+                            isGoogle && cleaned.startsWith("4/") -> {
+                                dialogError = "That is an Authorization Code (4/...). Click 'Exchange authorization code for tokens' and paste the ya29. Access token instead."
+                            }
+                            isGoogle && cleaned.startsWith("1//") -> {
+                                dialogError = "That is a Refresh Token (1//...). Paste the ya29. Access token instead."
+                            }
+                            else -> {
+                                if (isGoogle) {
+                                    onConnectGoogleDrive(label.trim(), email.trim(), cleaned)
+                                } else {
+                                    onConnectTeraBox(label.trim(), email.trim(), cleaned)
+                                }
+                                activeDialog = null
+                                email = ""
+                                oauthToken = ""
+                                dialogError = null
+                            }
                         }
                     }
                 ) { Text("Connect & Mount") }
