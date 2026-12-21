@@ -178,24 +178,26 @@ class OfflineCacheManager(
         )
     }
 
-    private fun loadIndex() = synchronized(lock) {
-        if (!indexFile.exists()) return
-        runCatching {
-            val array = JSONArray(indexFile.readText())
-            for (i in 0 until array.length()) {
-                val obj = array.getJSONObject(i)
-                val entry = CachedEntry(
-                    documentId = obj.getString("documentId"),
-                    accountId = obj.getString("accountId"),
-                    fileName = obj.getString("fileName"),
-                    localPath = obj.getString("localPath"),
-                    sizeBytes = obj.getLong("sizeBytes"),
-                    lastAccessedMillis = obj.getLong("lastAccessedMillis"),
-                    downloadedAtMillis = obj.getLong("downloadedAtMillis"),
-                    isPinned = obj.optBoolean("isPinned", false)
-                )
-                if (File(entry.localPath).exists()) {
-                    entries[entry.documentId] = entry
+    private fun loadIndex() {
+        synchronized(lock) {
+            if (!indexFile.exists()) return
+            runCatching {
+                val array = JSONArray(indexFile.readText())
+                for (i in 0 until array.length()) {
+                    val obj = array.getJSONObject(i)
+                    val entry = CachedEntry(
+                        documentId = obj.getString("documentId"),
+                        accountId = obj.getString("accountId"),
+                        fileName = obj.getString("fileName"),
+                        localPath = obj.getString("localPath"),
+                        sizeBytes = obj.getLong("sizeBytes"),
+                        lastAccessedMillis = obj.getLong("lastAccessedMillis"),
+                        downloadedAtMillis = obj.getLong("downloadedAtMillis"),
+                        isPinned = obj.optBoolean("isPinned", false)
+                    )
+                    if (File(entry.localPath).exists()) {
+                        entries[entry.documentId] = entry
+                    }
                 }
             }
         }

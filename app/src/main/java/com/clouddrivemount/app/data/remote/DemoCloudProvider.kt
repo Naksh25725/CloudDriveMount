@@ -165,9 +165,11 @@ class DemoCloudProvider(
         )
     }
 
-    override suspend fun deleteNode(nodeId: String) = withContext(Dispatchers.IO) {
-        nodes.remove(nodeId)
-        contents.remove(nodeId)
+    override suspend fun deleteNode(nodeId: String) {
+        withContext(Dispatchers.IO) {
+            nodes.remove(nodeId)
+            contents.remove(nodeId)
+        }
     }
 
     override suspend fun renameNode(nodeId: String, newName: String): CloudNode = withContext(Dispatchers.IO) {
