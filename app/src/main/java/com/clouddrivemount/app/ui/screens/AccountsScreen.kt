@@ -50,7 +50,8 @@ fun AccountsScreen(
     onRemoveAccount: (String) -> Unit,
     onAddDemoAccount: () -> Unit,
     onConnectGoogleDrive: (String, String, String) -> Unit,
-    onConnectTeraBox: (String, String, String) -> Unit
+    onConnectTeraBox: (String, String, String) -> Unit,
+    onGoogleOneTapSignIn: () -> Unit
 ) {
     val context = LocalContext.current
     var activeDialog by remember { mutableStateOf<LinkDialogProvider?>(null) }
@@ -86,20 +87,28 @@ fun AccountsScreen(
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onGoogleOneTapSignIn,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                    Text("  Sign in with Google Drive (One-Tap)")
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    Button(
+                    OutlinedButton(
                         onClick = {
                             label = "Google Drive"
+                            dialogError = null
                             activeDialog = LinkDialogProvider.GOOGLE_DRIVE
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Text("  Google Drive")
+                        Text("Token Fallback")
                     }
                     Button(
                         onClick = {
                             label = "TeraBox (1 TB)"
+                            dialogError = null
                             activeDialog = LinkDialogProvider.TERABOX
                         },
                         modifier = Modifier.weight(1f)
